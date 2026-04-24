@@ -442,6 +442,10 @@ def normalize_model_for_provider(model_input: str, target_provider: str) -> str:
             return bare
         return _normalize_for_deepseek(bare)
 
+    # --- Kimi: map kimi-for-coding (models.dev provider ID) to default model ---
+    if provider in {"kimi-coding", "kimi-coding-cn"} and name == "kimi-for-coding":
+        return "k2p6"
+
     # --- Direct providers: repair matching provider prefixes only ---
     if provider in _MATCHING_PREFIX_STRIP_PROVIDERS:
         result = _strip_matching_provider_prefix(name, provider)

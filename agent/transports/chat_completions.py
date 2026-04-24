@@ -203,19 +203,13 @@ class ChatCompletionsTransport(ProviderTransport):
         elif anthropic_max_out is not None:
             api_kwargs["max_tokens"] = anthropic_max_out
 
-        # Kimi: top-level reasoning_effort (unless thinking disabled)
-        if is_kimi:
-            _kimi_thinking_off = bool(
-                reasoning_config
-                and isinstance(reasoning_config, dict)
-                and reasoning_config.get("enabled") is False
-            )
-            if not _kimi_thinking_off:
+        # Kimi: top-level reasoning_effort (only when explicitly configured)
+        if is_kimi and reasoning_config and isinstance(reasoning_config, dict):
+            if reasoning_config.get("enabled") is not False:
                 _kimi_effort = "medium"
-                if reasoning_config and isinstance(reasoning_config, dict):
-                    _e = (reasoning_config.get("effort") or "").strip().lower()
-                    if _e in ("low", "medium", "high"):
-                        _kimi_effort = _e
+                _e = (reasoning_config.get("effort") or "").strip().lower()
+                if _e in ("low", "medium", "high"):
+                    _kimi_effort = _e
                 api_kwargs["reasoning_effort"] = _kimi_effort
 
         # extra_body assembly
@@ -229,12 +223,9 @@ class ChatCompletionsTransport(ProviderTransport):
         if provider_prefs and is_openrouter:
             extra_body["provider"] = provider_prefs
 
-        # Kimi extra_body.thinking
-        if is_kimi:
-            _kimi_thinking_enabled = True
-            if reasoning_config and isinstance(reasoning_config, dict):
-                if reasoning_config.get("enabled") is False:
-                    _kimi_thinking_enabled = False
+        # Kimi extra_body.thinking (only when explicitly configured)
+        if is_kimi and reasoning_config and isinstance(reasoning_config, dict):
+            _kimi_thinking_enabled = reasoning_config.get("enabled") is not False
             extra_body["thinking"] = {
                 "type": "enabled" if _kimi_thinking_enabled else "disabled",
             }
